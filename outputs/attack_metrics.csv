@@ -1,0 +1,11 @@
+model,attack,acc_pct,drop_vs_clean_pct,asr_pct,mean_linf,mean_l2
+Standard,Clean,89.4,0.0,0.0,0.0,0.0
+Standard,FGSM,4.4,85.0,95.08,0.03137,1.7229
+Standard,BIM,0.0,89.4,100.0,0.03137,1.3881
+Standard,PGD,0.0,89.4,100.0,0.03137,1.4021
+Standard,DeepFool(n=100),7.0,82.4,100.0,0.02321,0.1842
+PGD-AT,Clean,68.8,0.0,0.0,0.0,0.0
+PGD-AT,FGSM,41.8,27.0,39.24,0.03137,1.7243
+PGD-AT,BIM,38.2,30.6,44.48,0.03137,1.6669
+PGD-AT,PGD,38.2,30.6,44.48,0.03137,1.6523
+PGD-AT,DeepFool(n=100),16.0,52.8,100.0,0.17125,1.0321
