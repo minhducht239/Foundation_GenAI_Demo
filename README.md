@@ -24,6 +24,8 @@ adv_demo/
 
 ## Cách chạy nhanh (trên máy local hoặc Google Colab GPU)
 
+Link đến Colab: https://colab.research.google.com/drive/1OwmWH_H3PsPV5J3_luFiX6gZUD3MnPgy?usp=sharing
+
 ```bash
 pip install -r requirements.txt
 
