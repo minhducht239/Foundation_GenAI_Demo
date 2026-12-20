@@ -1,0 +1,28 @@
+seed: 42
+dataset: cifar10          # cifar10 | imagefolder
+data_dir: ./data
+image_size: 32            # Dùng khi dataset: imagefolder (vd: 64 hoặc 224)
+batch_size: 128
+num_workers: 2
+eval_limit: 500           # Số ảnh test để đánh giá nhanh (null = toàn bộ)
+
+# Huấn luyện
+epochs: 10
+lr: 0.05
+momentum: 0.9
+weight_decay: 0.0005
+
+# Tấn công đối kháng (miền [0, 1])
+eps: 0.031372549          # 8/255
+alpha: 0.007843137        # 2/255
+pgd_steps: 10
+at_steps: 5
+deepfool_max_iter: 20
+
+# Phòng thủ / Phát hiện
+bit_depth: 4
+detect_threshold: 0.35
+
+# Đường dẫn lưu checkpoint và kết quả
+checkpoint_dir: checkpoints
+output_dir: outputs
