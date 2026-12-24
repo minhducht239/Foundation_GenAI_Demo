@@ -1,0 +1,96 @@
+{
+  "device": "cuda",
+  "eval_samples": 500,
+  "loaded_models": [
+    "std",
+    "pgd_at",
+    "distilled",
+    "backdoor"
+  ],
+  "detector_comparison_pgd": {
+    "old_avgpool_thr035": {
+      "threshold": 0.35,
+      "tpr": 0.768,
+      "fpr": 0.7227,
+      "precision": 0.5152,
+      "f1": 0.6167,
+      "roc_auc": 0.5623
+    },
+    "new_median_calibrated": {
+      "threshold": 1.0968,
+      "tpr": 0.0613,
+      "fpr": 0.064,
+      "precision": 0.4894,
+      "f1": 0.109,
+      "roc_auc": 0.3459
+    }
+  },
+  "gradient_masking": {
+    "std_fgsm_softmax_asr": 94.62,
+    "distilled_fgsm_softmax_asr": 5.43,
+    "distilled_cw_logits_asr": 100.0,
+    "distilled_transfer_pgd_asr": 100.0
+  },
+  "defense_in_depth": [
+    {
+      "defense": "Standard (No Defense)",
+      "clean_acc_pct": 89.8,
+      "pgd_acc_pct": 0.0,
+      "pgd_rejected_pct": 0.0,
+      "pgd_protected_pct": 0.0
+    },
+    {
+      "defense": "Stage 3: Std + RandResizePad",
+      "clean_acc_pct": 87.2,
+      "pgd_acc_pct": 0.0,
+      "pgd_rejected_pct": 0.0,
+      "pgd_protected_pct": 0.0
+    },
+    {
+      "defense": "Stage 3+5: Std + RandResizePad + Detector",
+      "clean_acc_pct": 82.93,
+      "pgd_acc_pct": 0.53,
+      "pgd_rejected_pct": 6.13,
+      "pgd_protected_pct": 6.13
+    },
+    {
+      "defense": "Stage 2: PGD-AT",
+      "clean_acc_pct": 68.6,
+      "pgd_acc_pct": 40.2,
+      "pgd_rejected_pct": 0.0,
+      "pgd_protected_pct": 40.2
+    },
+    {
+      "defense": "Defense-in-Depth (Stage 2+3+5: PGD-AT+RRP+Det)",
+      "clean_acc_pct": 63.47,
+      "pgd_acc_pct": 42.4,
+      "pgd_rejected_pct": 6.4,
+      "pgd_protected_pct": 46.93
+    }
+  ],
+  "certified_smoothing": {
+    "std": {
+      "n": 20,
+      "sigma": 0.12,
+      "certified_acc_pct": 35.0,
+      "abstain_pct": 15.0,
+      "mean_certified_radius_l2": 0.1388
+    },
+    "pgd_at": {
+      "n": 20,
+      "sigma": 0.12,
+      "certified_acc_pct": 85.0,
+      "abstain_pct": 5.0,
+      "mean_certified_radius_l2": 0.1775
+    }
+  },
+  "backdoor_badnets": {
+    "target_class": "airplane",
+    "std_clean_acc_pct": 89.8,
+    "std_triggered_acc_pct": 90.4,
+    "std_triggered_target_asr_pct": 1.35,
+    "backdoor_clean_acc_pct": 90.2,
+    "backdoor_triggered_acc_pct": 11.4,
+    "backdoor_triggered_target_asr_pct": 100.0
+  }
+}

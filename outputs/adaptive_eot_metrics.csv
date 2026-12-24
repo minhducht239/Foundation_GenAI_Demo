@@ -1,6 +1,6 @@
 defense,attack,n,clean_acc_pct,adv_acc_pct,asr_pct,mean_linf,mean_l2,psnr_db,ssim,time_s
-No Defense (Base),Clean,8,100.0,100.0,0.0,0.0,0.0,120.0,1.0,0.0
-No Defense (Base),Naive PGD,8,100.0,0.0,100.0,0.01569,4.1479,39.42,0.9308,2.83
-RandResizePad + Noise,Clean,8,100.0,100.0,0.0,0.0,0.0,120.0,1.0,0.0
-RandResizePad + Noise,Naive PGD (Non-Adaptive),8,100.0,100.0,0.0,0.01569,4.1479,39.42,0.9308,2.83
-RandResizePad + Noise,Adaptive PGD+EOT (M=4),8,100.0,0.0,100.0,0.01569,4.1585,39.4,0.9381,10.61
+No Defense (Base),Clean,100,93.0,93.0,0.0,0.0,0.0,120.0,1.0,0.0
+No Defense (Base),Naive PGD,100,93.0,0.0,100.0,0.03137,1.4447,31.69,0.9478,1.98
+RandResizePad + Noise,Clean,100,89.0,89.0,0.0,0.0,0.0,120.0,1.0,0.0
+RandResizePad + Noise,Naive PGD (Non-Adaptive),100,89.0,1.0,98.88,0.03137,1.4447,31.69,0.9478,1.98
+RandResizePad + Noise,Adaptive PGD+EOT (M=10),100,89.0,0.0,100.0,0.03137,1.5364,31.15,0.9424,13.99

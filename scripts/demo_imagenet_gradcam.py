@@ -65,11 +65,24 @@ def make_synthetic_stop_sign(size: int = 224) -> Image.Image:
     draw.polygon(octagon(72), fill=(205, 20, 25))
     draw.polygon(octagon(66), outline=(255, 255, 255))
 
-    # Chữ STOP lớn ở giữa
-    try:
-        font = ImageFont.truetype("arialbd.ttf", 44)
-    except Exception:
-        font = ImageFont.load_default()
+    # Chữ STOP lớn ở giữa (tương thích cả Windows lẫn Linux/Google Colab)
+    font = None
+    for font_name in [
+        "arialbd.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "DejaVuSans-Bold.ttf",
+    ]:
+        try:
+            font = ImageFont.truetype(font_name, 44)
+            break
+        except Exception:
+            continue
+    if font is None:
+        try:
+            font = ImageFont.load_default(size=44)
+        except Exception:
+            font = ImageFont.load_default()
     bbox = draw.textbbox((0, 0), "STOP", font=font)
     tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
     draw.text((cx - tw / 2, cy - th / 2 - 4), "STOP", fill=(255, 255, 255), font=font)

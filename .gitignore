@@ -1,6 +1,7 @@
-# Local documents & datasets
+# Local documents, archives & datasets
 *.pptx
 *.pdf
+*.zip
 data/
 checkpoints/
 
