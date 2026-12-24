@@ -1,3 +1,4 @@
+import torch
 from torch.utils.data import DataLoader, Subset
 import torchvision
 import torchvision.transforms as transforms
@@ -18,6 +19,7 @@ def get_dataloaders(cfg: dict):
     batch_size = cfg.get("batch_size", 128)
     num_workers = cfg.get("num_workers", 2)
     eval_limit = cfg.get("eval_limit", 500)
+    pin_mem = torch.cuda.is_available()
 
     if ds_name == "cifar10":
         transform_train = transforms.Compose([
@@ -52,6 +54,10 @@ def get_dataloaders(cfg: dict):
         raise ValueError(f"Unsupported dataset: {ds_name}")
 
     eval_set = Subset(test_set, range(min(eval_limit, len(test_set)))) if eval_limit else test_set
-    train_loader = DataLoader(train_set, batch_size=batch_size, shuffle=True, num_workers=num_workers)
-    test_loader = DataLoader(eval_set, batch_size=min(100, batch_size), shuffle=False, num_workers=num_workers)
+    train_loader = DataLoader(
+        train_set, batch_size=batch_size, shuffle=True, num_workers=num_workers, pin_memory=pin_mem
+    )
+    test_loader = DataLoader(
+        eval_set, batch_size=min(100, batch_size), shuffle=False, num_workers=num_workers, pin_memory=pin_mem
+    )
     return train_loader, test_loader, test_set, classes

@@ -22,15 +22,26 @@ def main():
         help="std | pgd_at | distilled (Gradient Masking T=100) | backdoor (BadNets Poisoning)",
     )
     parser.add_argument("--epochs", type=int, default=None)
+    parser.add_argument("--batch-size", type=int, default=None, help="Ghi đè batch_size (vd 256 cho GPU T4)")
+    parser.add_argument("--skip-existing", action="store_true", help="Bỏ qua nếu checkpoint đã tồn tại")
     parser.add_argument("--train-limit", type=int, default=None, help="Giới hạn số mẫu train (dùng để test nhanh trên CPU)")
     args = parser.parse_args()
 
     with open(args.config, "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
+    if args.batch_size is not None:
+        cfg["batch_size"] = args.batch_size
+
+    ckpt_dir = Path(cfg.get("checkpoint_dir", "checkpoints"))
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
+    out_path = ckpt_dir / f"{args.mode}_model.pt"
+    if args.skip_existing and out_path.exists():
+        print(f"[Skip] Checkpoint already exists: {out_path}")
+        return
 
     torch.manual_seed(cfg.get("seed", 42))
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Training mode={args.mode} on device={device}")
+    print(f"Training mode={args.mode} on device={device} | batch_size={cfg.get('batch_size')} | AMP={device.type == 'cuda'}", flush=True)
 
     train_loader, _, _, classes = get_dataloaders(cfg)
     if args.train_limit is not None:
@@ -88,11 +99,8 @@ def main():
             patch_size=int(cfg.get("backdoor_patch_size", 4)),
         )
 
-    ckpt_dir = Path(cfg.get("checkpoint_dir", "checkpoints"))
-    ckpt_dir.mkdir(parents=True, exist_ok=True)
-    out_path = ckpt_dir / f"{args.mode}_model.pt"
     torch.save(model.state_dict(), out_path)
-    print(f"Saved checkpoint: {out_path}")
+    print(f"Saved checkpoint: {out_path}", flush=True)
 
 
 if __name__ == "__main__":
