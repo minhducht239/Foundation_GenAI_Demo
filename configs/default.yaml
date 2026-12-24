@@ -12,16 +12,29 @@ lr: 0.05
 momentum: 0.9
 weight_decay: 0.0005
 
+# Defensive Distillation (Gradient Masking)
+distill_temp: 100.0
+
+# Backdoor / Data Poisoning (BadNets)
+backdoor_poison_rate: 0.08
+backdoor_target_label: 0  # CIFAR-10 class 0 = airplane
+backdoor_patch_size: 4
+
 # Tấn công đối kháng (miền [0, 1])
 eps: 0.031372549          # 8/255
 alpha: 0.007843137        # 2/255
 pgd_steps: 10
 at_steps: 5
 deepfool_max_iter: 20
+square_queries: 200
 
 # Phòng thủ / Phát hiện
 bit_depth: 4
 detect_threshold: 0.35
+detect_target_fpr: 0.05   # Hiệu chuẩn ngưỡng tự động tại FPR ~ 5% trên ảnh sạch
+smoothing_sigma: 0.12
+smoothing_n0: 20
+smoothing_n: 100
 
 # Đường dẫn lưu checkpoint và kết quả
 checkpoint_dir: checkpoints

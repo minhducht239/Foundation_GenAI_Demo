@@ -1,0 +1,4 @@
+budget_edges,n_target_nodes,clean_test_acc_pct,attacked_acc_pct,asr_pct,jaccard_defended_acc_pct,jaccard_recovery_rate_pct,avg_edges_modified
+2,39,100.0,100.0,0.0,100.0,0.0,2.0
+4,39,100.0,71.79,28.21,100.0,100.0,3.85
+6,39,100.0,25.64,74.36,97.44,96.55,4.97

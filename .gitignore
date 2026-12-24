@@ -1,0 +1,13 @@
+# Local documents & datasets
+*.pptx
+*.pdf
+data/
+checkpoints/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+venv/

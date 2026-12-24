@@ -1,0 +1,17 @@
+{
+  "attack": "Untargeted PGD (eps=4/255)",
+  "resnet18_clean": "street sign (82.4%)",
+  "resnet18_adv": "jersey (100.0%)",
+  "mobilenetv2_clean": "street sign (7.6%)",
+  "mobilenetv2_transfer_adv": "street sign (8.4%)",
+  "resnet18_after_rand_resize_pad": "jersey (75.5%)",
+  "imperceptibility": {
+    "l0_pct": 76.25,
+    "mean_linf": 0.01569,
+    "mean_l2": 4.2203,
+    "psnr_db": 39.27,
+    "ssim": 0.9283
+  },
+  "feature_squeezing_l1_clean": 0.235,
+  "feature_squeezing_l1_adv": 0.0905
+}
