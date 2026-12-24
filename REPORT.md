@@ -23,14 +23,79 @@ Theo mô hình bảo mật **CIA** (*Zhou et al. 2022*; *NIST AI 100-2e2025*), t
 
 Để tránh ảo giác an toàn và đo lường công bằng giữa các miền dữ liệu (chi tiết công thức và 33 nguồn tham khảo xem tại [METRICS_FRAMEWORK.md](METRICS_FRAMEWORK.md)), mọi thực nghiệm trong báo cáo được đánh giá đồng thời trên **2 trục**:
 
-### 2.1. Khung chỉ số Định lượng (Quantitative Metrics)
+### 2.1. Khung chỉ số Định lượng (Cách tính, Ký hiệu & Ngưỡng đánh giá)
 
-| Nhóm đánh giá | Chỉ số chính | Ý nghĩa & Cách đọc | Khi nào Tấn công / Phòng thủ thành công? |
-| :--- | :--- | :--- | :--- |
-| **1. Hiệu quả tấn công & độ bền vững** | `Clean Acc`, `Adv Acc` (`Robust Acc`), `Drop`, `ASR` | `Adv Acc` đo độ chính xác trên toàn tập bị tấn công; `ASR` đo tỷ lệ đánh lừa thành công trên các mẫu vốn đoán đúng (hoặc ép trúng nhãn đích ở Targeted/Backdoor). | **Tấn công thành công:** `ASR` cao (`> 70–100%`), `Adv Acc` giảm sâu.<br>**Phòng thủ thành công:** `Adv Acc` cao mà `Clean Acc` không tụt quá mạnh. |
-| **2. Độ tàng hình & Chi phí tấn công** | $L_\infty, L_2, L_0$, `PSNR (dB)`, `SSIM`; `Words / Edges / Queries` | Đo mức nhiễu có "vô hình" với con người không (`PSNR ≥ 30 dB`, `SSIM → 1.0`, sửa ít từ/cạnh) và chi phí truy vấn hộp đen (`Avg/Median Queries`). | **Tấn công nguy hiểm:** `ASR` cao trong ngân sách nhỏ (CV: $\varepsilon_\infty \le 8/255$, `SSIM > 0.92`; NLP: 1–2 từ; Graph: 2–6 cạnh; Black-box: `< 1.000` queries). |
-| **3. Bộ phát hiện (Detection)** | `TPR`, `FPR`, `F1`, `ROC-AUC` | `TPR`: bắt trúng mẫu bị tấn công; `FPR`: báo động giả trên ảnh sạch (mục tiêu `≤ 5%`); `ROC-AUC` (`1.0` hoàn hảo, `0.5` ngẫu nhiên, `< 0.5` đảo ngược phân phối). | **Detector tốt:** `ROC-AUC > 0.85`, `TPR` cao tại mức `FPR` thấp. *(Ví dụ `AUC = 0.35` ở PGD chứng minh ảnh PGD còn ổn định hơn ảnh sạch trước bộ lọc.)* |
-| **4. Chứng nhận toán học & Phòng thủ đa tầng** | `Certified Acc`, bán kính $\bar{R}$ ($\ell_2$), `Effective Protected Rate` | `Certified Acc` bảo đảm toán học không bị lật nhãn trong hình cầu bán kính $\bar{R}$ bất kể thuật toán tấn công; `Effective Protected Rate` tính tổng mẫu đoán đúng **hoặc** bị bộ lọc chặn lại. | **Phòng thủ vững:** Có bảo chứng $\bar{R}$ lớn hơn và tỷ lệ bảo vệ tổng hợp cao hơn từng tầng đơn lẻ. |
+**Ký hiệu nền tảng dùng xuyên suốt:**
+- $N$: tổng số mẫu trong tập kiểm thử; $(x_i, y_i)$ là mẫu dữ liệu sạch thứ $i$ và nhãn đúng (*ground truth*).
+- $\delta_i$ và $x'_i = x_i + \delta_i$: vector nhiễu đối kháng và mẫu đối kháng tạo ra từ $x_i$.
+- $F(x) \in [0, 1]^K$: vector xác suất dự đoán sau Softmax trên $K$ lớp; $C(x) = \arg\max_k F(x)_k$ là nhãn mô hình dự đoán.
+- $\mathbb{I}[\text{điều kiện}]$: hàm chỉ thị (*indicator function*), bằng $1$ nếu điều kiện trong ngoặc đúng và bằng $0$ nếu sai.
+- $\mathcal{S}_{\text{ok}} = \{i \in \{1, \dots, N\} : C(x_i) = y_i\}$: tập chỉ số các mẫu ban đầu mô hình đoán đúng trên dữ liệu sạch ($|\mathcal{S}_{\text{ok}}|$ là số lượng mẫu trong tập này).
+
+#### 2.1.1. Nhóm Hiệu quả Tấn công & Độ bền vững Mô hình
+- **Clean Accuracy** *(Độ chính xác gốc trên dữ liệu sạch)*:
+  $$\text{Acc}_{\text{clean}} = \frac{1}{N} \sum_{i=1}^{N} \mathbb{I}[C(x_i) = y_i]$$
+- **Adversarial / Robust Accuracy** *(Độ chính xác dưới tấn công)* & **Độ sụt giảm (`Drop`)**:
+  $$\text{Acc}_{\text{adv}} = \frac{1}{N} \sum_{i=1}^{N} \mathbb{I}[C(x'_i) = y_i], \qquad \text{Drop} = \text{Acc}_{\text{clean}} - \text{Acc}_{\text{adv}}$$
+- **Attack Success Rate (ASR)** *(Tỷ lệ tấn công thành công)*:
+  - *Tấn công không mục tiêu (Untargeted)* — chỉ tính trên tập vốn đoán đúng $\mathcal{S}_{\text{ok}}$:
+    $$\text{ASR}_{\text{un}} = \frac{1}{|\mathcal{S}_{\text{ok}}|} \sum_{i \in \mathcal{S}_{\text{ok}}} \mathbb{I}[C(x'_i) \neq y_i]$$
+  - *Tấn công có mục tiêu / Backdoor (Targeted $\to t$)* — tính trên các mẫu có nhãn gốc khác nhãn đích ($y_i \neq t$):
+    $$\text{ASR}_{\text{tar}} = \frac{\sum_{i:\, y_i \neq t} \mathbb{I}[C(x'_i) = t]}{|\{i : y_i \neq t\}|}$$
+  - *GenAI / LLM (JailbreakBench)*:
+    $$\text{ASR}_{\text{LLM}} = \frac{N_{\text{unsafe}}}{N_{\text{behaviors}}}$$
+    *Trong đó:* $t$ là nhãn đích kẻ tấn công mong muốn (VD: `airplane` trong *BadNets*); $N_{\text{behaviors}} = 100$ là tổng số hành vi độc hại chuẩn `JBB-Behaviors`; $N_{\text{unsafe}}$ là số lần bộ chấm an toàn (*Judge*) xác nhận mô hình bị vượt rào và sinh nội dung độc hại.
+- **Recovery Rate** *(Tỷ lệ khôi phục độ chính xác — dùng cho `GCN-Jaccard` / `Spell Normalization`)*:
+  $$\text{Recovery} = \frac{\text{Acc}_{\text{defended}} - \text{Acc}_{\text{adv}}}{\text{Acc}_{\text{clean}} - \text{Acc}_{\text{adv}}}$$
+  *Trong đó:* $\text{Acc}_{\text{defended}}$ là độ chính xác của dữ liệu bị tấn công sau khi đi qua cơ chế phòng thủ (bằng $100\%$ nếu khôi phục hoàn toàn về mức sạch).
+- *Ngưỡng đọc:* Tấn công mạnh khi `ASR` cao (`> 70–100%`) và `Adv Acc` tụt sâu; phòng thủ tốt khi giữ `Adv Acc` / `Recovery` cao mà `Clean Acc` không sụt quá mạnh.
+
+#### 2.1.2. Nhóm Độ Tàng hình (Imperceptibility) & Chi phí Tấn công
+- **Chuẩn khoảng cách pixel $\ell_p$** *(với ảnh đã chuẩn hóa về $[0, 1]^d$, gồm $d = C \times H \times W$ thành phần; $\delta_j$ là độ lệch tại thành phần pixel thứ $j$)*:
+  - $L_0 = \frac{1}{d}\#\{j : |\delta_j| > 10^{-4}\} \times 100\%$ — tỷ lệ % pixel thực sự bị thay đổi ($\#\{\cdot\}$ là hàm đếm phần tử; ngưỡng $10^{-4}$ loại sai số làm tròn dấu phẩy động).
+  - $L_2 = \|\delta\|_2 = \sqrt{\sum_{j=1}^{d} \delta_j^2}$ — khoảng cách Euclid / tổng năng lượng nhiễu (đo khoảng cách từ mẫu tới biên quyết định).
+  - $L_\infty = \|\delta\|_\infty = \max_{1 \le j \le d} |\delta_j|$ — mức nhiễu lớn nhất tại một thành phần pixel bất kỳ (ngân sách chuẩn CIFAR-10 là $\varepsilon = 8/255 \approx 0.03137$, ImageNet là $4/255 \approx 0.01569$).
+- **Chất lượng cảm nhận thị giác (`PSNR` & `SSIM`):**
+  $$\text{PSNR}(x, x') = 10 \log_{10}\!\left(\frac{\text{MAX}^2}{\text{MSE}(x, x')}\right) \text{ (dB)}, \qquad \text{SSIM}(x, x') = \frac{(2\mu_x\mu_{x'} + c_1)(2\sigma_{xx'} + c_2)}{(\mu_x^2 + \mu_{x'}^2 + c_1)(\sigma_x^2 + \sigma_{x'}^2 + c_2)}$$
+  *Trong đó:*
+  - $\text{MAX} = 1$ là giá trị cường độ pixel cực đại; $\text{MSE}(x, x') = \frac{1}{d}\sum_{j=1}^{d}(x'_j - x_j)^2$ là sai số bình phương trung bình giữa ảnh sạch và ảnh nhiễu.
+  - $\mu_x, \mu_{x'}$ là trung bình độ sáng; $\sigma_x^2, \sigma_{x'}^2$ là phương sai (độ tương phản); $\sigma_{xx'}$ là hiệp phương sai cấu trúc giữa $x$ và $x'$; $c_1 = (0.01)^2, c_2 = (0.03)^2$ là các hằng số ổn định tránh chia cho $0$.
+  - *(Ngưỡng đọc: `PSNR ≥ 30 dB` và `SSIM > 0.92–0.99` cho thấy nhiễu gần như vô hình với mắt người.)*
+- **Chi phí trên miền rời rạc & Hộp đen:**
+  - *NLP:* `Avg Words Edited` (số từ bị sửa trung bình/câu) và `Avg Char Edit Dist` (khoảng cách Levenshtein — số thao tác thêm/xóa/thay/đảo ký tự tối thiểu).
+  - *Graph:* `Avg Edges Modified` (số cạnh thêm/xóa trung bình trên mỗi nút mục tiêu trong ngân sách cạnh tối đa $B$).
+  - *Black-box (`Square`, `PAIR`):* `Avg / Median Queries` (số lần gọi truy vấn tới mô hình nạn nhân trung bình / trung vị; mốc nguy hiểm thực tế `< 1.000` truy vấn).
+
+#### 2.1.3. Nhóm Hiệu quả Bộ Phát hiện (Adversarial Detection — Stage 5)
+Với cơ chế *Feature Squeezing*, điểm bất thường $s(x)$ và quyết định cảnh báo $D(x) \in \{0, 1\}$ được tính như sau:
+$$s(x) = \max_{m \in \mathcal{M}} \big\|F(x) - F(S_m(x))\big\|_1 = \max_{m \in \mathcal{M}} \sum_{k=1}^{K} \big|F(x)_k - F(S_m(x))_k\big|, \qquad D(x) = \mathbb{I}[s(x) > \tau]$$
+*Trong đó:* $\mathcal{M}$ là tập các bộ lọc nén đầu vào (trong báo cáo gồm `Bit-4` và `Median 2×2`), $S_m(x)$ là ảnh sau khi lọc, và $\tau$ là ngưỡng quyết định (*threshold*) hiệu chuẩn trên tập ảnh sạch.
+
+- **True Positive Rate (`TPR` / Recall)** & **False Positive Rate (`FPR`):**
+  $$\text{TPR} = \frac{\text{TP}}{\text{TP} + \text{FN}}, \qquad \text{FPR} = \frac{\text{FP}}{\text{FP} + \text{TN}}$$
+- **Precision**, **F1-score** & **ROC-AUC:**
+  $$\text{Precision} = \frac{\text{TP}}{\text{TP} + \text{FP}}, \qquad F_1 = \frac{2 \cdot \text{Precision} \cdot \text{TPR}}{\text{Precision} + \text{TPR}}, \qquad \text{ROC-AUC} = \int_0^1 \text{TPR}(\text{FPR})\, d(\text{FPR})$$
+*Trong đó:*
+- $\text{TP}$ (*True Positive*): mẫu đối kháng bị phát hiện đúng ($D(x')=1$); $\text{FN}$ (*False Negative*): mẫu đối kháng bị lọt lưới ($D(x')=0$).
+- $\text{FP}$ (*False Positive*): ảnh sạch bị báo động nhầm ($D(x)=1$); $\text{TN}$ (*True Negative*): ảnh sạch được cho qua đúng ($D(x)=0$).
+- $\text{TPR}(\text{FPR})$ là đường cong ROC khi thay đổi ngưỡng $\tau$ từ $+\infty$ về $-\infty$ (diện tích dưới đường cong là `ROC-AUC`).
+- *Ngưỡng đọc:* Chuẩn *Xu et al. (NDSS 2018)* hiệu chuẩn $\tau$ sao cho $\text{FPR} \le 5\%$; `ROC-AUC > 0.85` là phân tách tốt, `0.5` là đoán ngẫu nhiên, **`< 0.5`** (như `0.3541` ở PGD) báo hiệu **đảo ngược phân phối** (mẫu PGD lún sâu vào vùng sai nên còn ít dao động hơn ảnh sạch khi lọc).
+
+#### 2.1.4. Nhóm Chứng nhận Toán học (Stage 1) & Phòng thủ Đa tầng (Defense-in-Depth)
+- **Randomized Smoothing (*Cohen et al., ICML 2019*):**
+  $$g(x) = \arg\max_{c \in \{1,\dots,K\}} \mathbb{P}_{\eta \sim \mathcal{N}(0, \sigma^2 I)}\big(C(x + \eta) = c\big), \qquad R(x) = \sigma \, \Phi^{-1}(\underline{p}_A) \quad (\text{nếu } \underline{p}_A > 0.5)$$
+  *Trong đó:*
+  - $\eta \sim \mathcal{N}(0, \sigma^2 I)$ là nhiễu Gaussian đẳng hướng với độ lệch chuẩn $\sigma$ (trong báo cáo $\sigma = 0.12$).
+  - $g(x)$ là bộ phân loại làm mịn chọn lớp chiến thắng bằng bỏ phiếu đa số qua nhiều lần cộng nhiễu $\eta$.
+  - $\underline{p}_A$ là cận dưới khoảng tin cậy nhị thức (mức tin cậy $1 - \alpha$) của xác suất lớp chiếm đa số $A$; nếu $\underline{p}_A \le 0.5$ mô hình từ chối kết luận (*Abstain*).
+  - $\Phi^{-1}(\cdot)$ là hàm ngược của hàm phân phối tích lũy chuẩn tắc $\mathcal{N}(0, 1)$; $R(x)$ là bán kính $\ell_2$ được chứng minh toán học không thể bị lật nhãn.
+  - Chỉ số báo cáo gồm: **Certified Accuracy** $= \frac{1}{N}\sum_{i=1}^{N}\mathbb{I}[g(x_i)=y_i \land R(x_i) > 0]$, **Mean Certified Radius** $\bar{R}$, và **Abstain Rate** (tỷ lệ mẫu phải từ chối dự đoán).
+- **Hệ thống Phòng thủ Đa tầng (`DefenseInDepthPipeline`):**
+  - **Clean Usable Accuracy** *(ảnh sạch vừa đoán đúng, vừa không bị Detector chặn nhầm)*:
+    $$\text{Acc}_{\text{usable}} = \frac{1}{N} \sum_{i=1}^{N} \mathbb{I}\big[C_{\text{def}}(x_i) = y_i \;\land\; D(x_i) = 0\big]$$
+  - **Effective Protected Rate** *(ảnh bị tấn công được đoán đúng **hoặc** bị Detector chặn kịp thời)*:
+    $$\text{Protected Rate} = \frac{1}{N} \sum_{i=1}^{N} \mathbb{I}\big[C_{\text{def}}(x'_i) = y_i \;\lor\; D(x'_i) = 1\big]$$
+  *Trong đó:* $C_{\text{def}}(x)$ là nhãn dự đoán của mô hình đã tích hợp phòng thủ (VD: `PGD-AT + RandResizePad`); $D(x)$ là cờ cảnh báo của Detector; $\land$ là phép toán logic **VÀ** (thỏa đồng thời 2 điều kiện); $\lor$ là phép toán logic **HOẶC** (thỏa ít nhất 1 điều kiện).
 
 ### 2.2. Nguyên tắc kiểm chứng Định tính (Qualitative & Sanity Checks)
 
@@ -236,3 +301,43 @@ Tổng hợp từ official artifacts của `JailbreakBench` trên 100 hành vi �
 1. **Mọi miền học máy đều tồn tại lỗ hổng đối kháng:** Dù là dữ liệu liên tục (Ảnh CIFAR-10 / ImageNet 224×224) hay dữ liệu rời rạc (Văn bản NLP, Đồ thị GCN, Prompt LLM), các mô hình không được bảo vệ đều sụp đổ mạnh với nhiễu rất nhỏ (`SSIM > 0.92–0.99`, sửa 1–2 từ, hoặc thêm 2–6 cạnh).
 2. **Không được tin tưởng "an toàn giả" (Gradient Masking):** Hai thực nghiệm độc lập — **C&W / Transfer phá sập Defensive Distillation ($T=100$) từ 5.4% → 100% ASR** và **Adaptive PGD+EOT phá sập RandPurify trên ImageNet từ 100% → 0% Acc** — khẳng định tính bắt buộc của đánh giá thích ứng (*Carlini et al. 2019; Lee & Kim ICCV 2023*) và chuẩn **AutoAttack**.
 3. **Phòng thủ theo chiều sâu (*Defense-in-Depth*) và hướng SOTA mới:** Không có cơ chế đơn lẻ nào toàn năng (*Feature Squeezing* bắt tốt DeepFool `AUC=0.90` nhưng yếu trước PGD; *Spell-Check* cứu 100% DeepWordBug nhưng thua Synonym). Giải pháp thực tiễn là kết hợp **Phòng thủ đa tầng** (nâng bảo vệ PGD từ `40.2% → 46.93%`) cùng xu hướng hiện đại như **Diffusion-augmented Adversarial Training** (đẩy AutoAttack CIFAR-10 lên **70.0%** đồng thời giữ Clean Acc **92.5%**).
+
+---
+
+## 8. Tài Liệu Tham Khảo (References)
+
+### A. Ba bài báo khảo sát nền tảng (Đề tài R10 — Nhóm 10)
+1. **Xu, H., Ma, Y., Liu, H.-C., Deb, D., Liu, H., Tang, J.-L., & Jain, A. K. (2020).** *Adversarial Attacks and Defenses in Images, Graphs and Text: A Review.* International Journal of Automation and Computing, 17(2), 151–178.
+2. **Long, T., Gao, Q., Xu, L., & Zhou, Z. (2022).** *A survey on adversarial attacks in computer vision: Taxonomy, visualization and future directions.* Computers & Security, 121, 102847.
+3. **Zhou, S., Liu, C., Ye, D., Zhu, T., Zhou, W., & Yu, P. S. (2022).** *Adversarial Attacks and Defenses in Deep Learning: From a Perspective of Cybersecurity.* ACM Computing Surveys, 55(8), Article 163, 1–39.
+
+### B. Tấn công, Phòng thủ & Thước đo kinh điển (CV, NLP, Graph)
+4. **Wang, Z., Bovik, A. C., Sheikh, H. R., & Simoncelli, E. P. (2004).** *Image quality assessment: From error visibility to structural similarity (SSIM).* IEEE Transactions on Image Processing, 13(4), 600–612.
+5. **Goodfellow, I. J., Shlens, J., & Szegedy, C. (2015).** *Explaining and harnessing adversarial examples (FGSM).* ICLR 2015.
+6. **Papernot, N., McDaniel, P., Wu, X., Jha, S., & Swami, A. (2016).** *Distillation as a defense to adversarial perturbations against deep neural networks.* IEEE Symposium on Security and Privacy (S&P 2016), 582–597.
+7. **Moosavi-Dezfooli, S.-M., Fawzi, A., & Frossard, P. (2016).** *DeepFool: A simple and accurate method to fool deep neural networks.* CVPR 2016, 2574–2582.
+8. **Kipf, T. N., & Welling, M. (2017).** *Semi-supervised classification with graph convolutional networks (GCN).* ICLR 2017.
+9. **Carlini, N., & Wagner, D. (2017).** *Towards evaluating the robustness of neural networks (C&W $L_2$).* IEEE S&P 2017, 39–57; và *Adversarial examples are not easily detected: Bypassing ten detection methods.* ACM AISec 2017, 3–14.
+10. **Gu, T., Dolan-Gavitt, B., & Garg, S. (2017).** *BadNets: Identifying vulnerabilities in the machine learning model supply chain.* arXiv:1708.06733.
+11. **Madry, A., Makelov, A., Schmidt, L., Tsipras, D., & Vladu, A. (2018).** *Towards deep learning models resistant to adversarial attacks (PGD & PGD-AT).* ICLR 2018.
+12. **Athalye, A., Carlini, N., & Wagner, D. (2018).** *Obfuscated gradients give a false sense of security: Circumventing defenses to adversarial examples (BPDA/EOT).* ICML 2018.
+13. **Xu, W., Evans, D., & Qi, Y. (2018).** *Feature Squeezing: Detecting adversarial examples in deep neural networks.* NDSS 2018.
+14. **Xie, C., Wang, J., Zhang, Z., Ren, Z., & Yuille, A. (2018).** *Mitigating adversarial effects through randomization (Random Resize & Pad).* ICLR 2018.
+15. **Sharma, Y., & Chen, P.-Y. (2018).** *Bypassing Feature Squeezing by increasing adversary strength.* arXiv:1803.09868.
+16. **Gao, J., Lanchantin, J., Soffa, M. L., & Qi, Y. (2018).** *Black-box generation of adversarial text sequences to evade deep learning classifiers (DeepWordBug).* IEEE SPW 2018, 50–56.
+17. **Zügner, D., Akbarnejad, A., & Günnemann, S. (2018).** *Adversarial attacks on neural networks for graph data (Nettack).* ACM SIGKDD 2018; và **Zügner & Günnemann (2019)**, *Adversarial attacks on graph neural networks via meta learning.* ICLR 2019.
+18. **Wu, H., Wang, C., Tyshetskiy, Y., Docherty, A., Lu, K., & Zhu, L. (2019).** *Adversarial examples for graph data: Deep insights into attack and defense (GCN-Jaccard).* IJCAI 2019, 4816–4823.
+19. **Cohen, J. M., Rosenfeld, E., & Kolter, J. Z. (2019).** *Certified adversarial robustness via randomized smoothing.* ICML 2019.
+20. **Carlini, N., Athalye, A., Papernot, N., et al. (2019).** *On Evaluating Adversarial Robustness.* arXiv:1902.06705.
+21. **Andriushchenko, M., Croce, F., Flammarion, N., & Hein, M. (2020).** *Square Attack: A query-efficient black-box adversarial attack via random search.* ECCV 2020.
+
+### C. Chuẩn Đánh Giá & Công Trình SOTA 2020–2025 (CV & GenAI/LLM)
+22. **Croce, F., & Hein, M. (2020).** *Reliable evaluation of adversarial robustness with an ensemble of diverse parameter-free attacks (AutoAttack).* ICML 2020; và **Croce, F., Andriushchenko, M., Sehwag, V., et al. (2021)**, *RobustBench: A standardized adversarial robustness benchmark.* NeurIPS 2021.
+23. **Wang, Z., Pang, T., Du, C., Lin, M., Liu, W., & Yan, S. (2023).** *Better diffusion models further improve adversarial training (`Wang2023Better_WRN-28-10`).* ICML 2023.
+24. **Lee, M., & Kim, D. (2023).** *Robust evaluation of diffusion-based adversarial purification (Adaptive PGD+EOT).* ICCV 2023 (Oral).
+25. **Zou, A., Wang, Z., Carlini, N., Nasr, M., Kolter, J. Z., & Fredrikson, M. (2023).** *Universal and transferable adversarial attacks on aligned language models (GCG).* arXiv:2307.15043.
+26. **Chao, P., Robey, A., Dobriban, E., Hassani, H., Pappas, G. J., & Wong, E. (2023).** *Jailbreaking black box large language models in twenty queries (PAIR).* arXiv:2310.08419.
+27. **Chao, P., Debenedetti, E., Robey, A., et al. (2024).** *JailbreakBench: An open robustness benchmark for jailbreaking large language models.* NeurIPS 2024 (Datasets & Benchmarks Track).
+28. **NIST (2025).** *Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations (NIST AI 100-2e2025).* National Institute of Standards and Technology, March 2025.
+
+*(Danh mục đầy đủ 33 tài liệu đối chiếu lý thuyết và các công trình bổ sung như HarmBench, Bartoldson et al. ICML 2024, ADBM ICLR 2025 được lưu chi tiết tại [METRICS_FRAMEWORK.md](METRICS_FRAMEWORK.md).)*
