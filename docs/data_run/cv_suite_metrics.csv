@@ -1,0 +1,11 @@
+section,model,attack,n,clean_acc_pct,adv_acc_pct,asr_pct,l0_pct,mean_linf,mean_l2,psnr_db,ssim,time_s,avg_queries
+evasion,Standard,FGSM (Untargeted),500,89.8,7.4,91.76,99.04,0.03137,1.723,30.15,0.9251,0.42,
+evasion,Standard,PGD (Untargeted),500,89.8,0.0,100.0,93.25,0.03137,1.3935,32.0,0.9513,2.46,
+evasion,Standard,PGD (Targeted -> airplane),500,89.8,11.4,100.0,92.0,0.03137,1.3115,32.53,0.9556,2.5,
+evasion,Standard,C&W L2 (Untargeted),100,93.0,0.0,100.0,31.48,0.02225,0.2951,50.86,0.9966,3.82,
+blackbox,Standard,Square Attack (Black-box),50,94.0,40.0,57.45,99.71,0.03137,1.7311,30.11,0.9644,3.96,123.0
+geometric,Standard,Geometric (Rotate+Shift+Light),100,93.0,66.0,29.03,89.57,0.80325,10.9951,21.19,0.4882,0.57,
+gradient_masking,Standard,FGSM-Softmax,100,93.0,5.0,94.62,98.98,0.03137,1.7232,30.15,0.9253,0.01,
+gradient_masking,Distilled(T=100),FGSM-Softmax (Masked!),100,92.0,87.0,5.43,7.99,0.00251,0.1384,112.81,0.9938,0.01,
+gradient_masking,Distilled(T=100),C&W L2 (Breaks Masking!),100,92.0,0.0,100.0,62.64,0.00931,0.3371,50.5,0.9964,4.48,
+gradient_masking,Distilled(T=100),Transfer PGD (Std->Dist),100,92.0,0.0,100.0,93.3,0.03137,1.3988,31.97,0.9505,0.56,

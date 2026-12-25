@@ -1,0 +1,17 @@
+{
+  "attack": "Untargeted PGD (eps=4/255)",
+  "resnet18_clean": "perfume (13.8%)",
+  "resnet18_adv": "birdhouse (100.0%)",
+  "mobilenetv2_clean": "binder (5.9%)",
+  "mobilenetv2_transfer_adv": "street sign (3.6%)",
+  "resnet18_after_rand_resize_pad": "birdhouse (87.9%)",
+  "imperceptibility": {
+    "l0_pct": 77.36,
+    "mean_linf": 0.01569,
+    "mean_l2": 4.2579,
+    "psnr_db": 39.19,
+    "ssim": 0.922
+  },
+  "feature_squeezing_l1_clean": 0.7491,
+  "feature_squeezing_l1_adv": 0.9048
+}

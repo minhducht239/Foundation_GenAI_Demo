@@ -1,0 +1,10 @@
+model,attack,n,clean_acc_pct,robust_acc_pct,asr_pct,mean_linf,mean_l2,ssim,time_s
+Standard (RB WRN-28-10),Clean,200,94.5,94.5,0.0,0.0,0.0,1.0,0.0
+Standard (RB WRN-28-10),PGD-10,200,94.5,0.0,100.0,0.03137,1.248,0.9579,9.1
+Standard (RB WRN-28-10),AutoAttack (fast),200,94.5,0.0,100.0,0.02965,1.3366,0.9531,67.1
+"PGD-AT (Nhóm 10, 10 ep)",Clean,200,72.5,72.5,0.0,0.0,0.0,1.0,0.0
+"PGD-AT (Nhóm 10, 10 ep)",PGD-10,200,72.5,42.0,42.07,0.03137,1.654,0.9541,1.8
+"PGD-AT (Nhóm 10, 10 ep)",AutoAttack (fast),200,72.5,39.5,45.52,0.01035,0.5621,0.9839,68.8
+Wang2023Better (SOTA DAT),Clean,200,92.5,92.5,0.0,0.0,0.0,1.0,0.0
+Wang2023Better (SOTA DAT),PGD-10,200,92.5,76.0,17.84,0.03137,1.6513,0.9598,12.1
+Wang2023Better (SOTA DAT),AutoAttack (fast),200,92.5,70.0,24.32,0.00706,0.3782,0.989,655.4

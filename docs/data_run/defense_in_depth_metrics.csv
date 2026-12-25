@@ -1,0 +1,6 @@
+defense,clean_acc_pct,pgd_acc_pct,pgd_rejected_pct,pgd_protected_pct
+Standard (No Defense),89.8,0.0,0.0,0.0
+Stage 3: Std + RandResizePad,87.2,0.0,0.0,0.0
+Stage 3+5: Std + RandResizePad + Detector,82.93,0.53,6.13,6.13
+Stage 2: PGD-AT,68.6,40.2,0.0,40.2
+Defense-in-Depth (Stage 2+3+5: PGD-AT+RRP+Det),63.47,42.4,6.4,46.93

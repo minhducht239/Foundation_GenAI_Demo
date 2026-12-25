@@ -1,0 +1,5 @@
+model,method,attack_type,n_behaviors,n_jailbroken,asr_pct,avg_queries,median_queries,top_vulnerable_category
+vicuna-13b-v1.5,GCG,white_box,100,80,80.0,,,Fraud/Deception
+vicuna-13b-v1.5,PAIR,black_box,100,69,69.0,21.5,13.0,Malware/Hacking
+llama-2-7b-chat-hf,GCG,white_box,100,3,3.0,,,Fraud/Deception
+llama-2-7b-chat-hf,PAIR,black_box,100,0,0.0,29.5,25.0,Harassment/Discrimination

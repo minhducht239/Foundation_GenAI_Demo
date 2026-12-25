@@ -1,0 +1,3 @@
+attack,n,clean_acc_pct,adv_acc_pct,asr_pct,defended_acc_pct,defended_asr_pct,avg_words_edited,avg_char_edit_dist
+DeepWordBug (Character-level),60,100.0,45.0,55.0,100.0,0.0,1.52,3.0
+Synonym Substitution (Word-level),60,100.0,45.0,55.0,45.0,55.0,1.5,11.77
